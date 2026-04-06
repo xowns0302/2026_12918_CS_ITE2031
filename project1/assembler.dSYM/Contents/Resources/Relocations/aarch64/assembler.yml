@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/taejun/2026_ite2031_2022043754/project1/assembler'
+relocations:     []
+...

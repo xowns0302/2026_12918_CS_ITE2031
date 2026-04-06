@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
+#include <ctype.h>
 
 #define MAX_LINE_LEN 1000
 #define MAX_NAME_LEN 8
@@ -14,6 +15,9 @@
 #define I_TYPE 1
 #define J_TYPE 2
 #define PSUEDO 3
+
+#define text_base_add 0x00400000 //텍스트 섹션 베이스 주소
+#define data_base_add 0x10000000 //데이터 섹션 베이스 주소
 
 struct symbol {
 	char name[MAX_NAME_LEN];
@@ -94,13 +98,34 @@ int main(int argc, char *argv[]) {
 	/* TODO: Phase-1 label detection 
 	 	       using read_and_parse() to build symbol tables. 
 	         dsym is for data symbols and isym is for text symbols. */
+			 //phase-1에서 사용하는 n_data, n_inst는 바이트 오프셋을 계산하는 용으로 사용
 	n_data = n_inst = 0;
 	while (read_and_parse(inFilePtr, &is_data_section,
-				label, value, opcode, rd, rs, rt, imm)) {
-		/*
-		if (is_data_section) {
+				label, value, opcode, rd, rs, rt, imm)) {//줄마다 돌면서 파싱
+		
+		if (label[0] != '\0') {//label이 있는 줄일때만 라벨 array에 저장
+			//label을 따로 저장하는 이유: beq할때 label로 분기 주소 연산할때 쓰려고
+			if (is_data_section) {//.data의 label저장
+				strcpy(dsym[n_dsym].name, label);
+				dsym[n_dsym].offset = data_base_add + n_data;//절대주소로 저장
+				n_dsym++;
+			} else {//.text의 label저장
+				strcpy(isym[n_isym].name, label);
+				isym[n_isym].offset = text_base_add + n_inst;
+				n_isym++;
+			}
 		}
-		*/
+
+		if (is_data_section) {
+			if (value[0] != '\0') {//label이후 값이 존재할경우 offset+4
+				n_data +=4;
+			}
+		}else {
+			if (opcode[0] != '\0') {
+				n_inst += 4;
+			}
+		}
+		
 	}
 
 	/* this is how to rewind the file ptr so that you start reading from the
@@ -110,19 +135,41 @@ int main(int argc, char *argv[]) {
 
 	/* TODO: Phase-2 generate machine codes
 	         information is encoded into two section; data[] and text[] */
+			 //phase-2에서 사용하는 n_data, n_inst는 배열 인덱스 용으로 사용
 	while (read_and_parse(inFilePtr, &is_data_section, 
 				label, value, opcode, rd, rs, rt, imm)) {
-		/*
+		
 		if (is_data_section) {
+			if (value[0] != '\0') {//파싱된 value값이 있을경우
+				data[n_data] = (unsigned int)atoi(value);//문자열을 정수로 바꾸고 항상 양수만
+				n_data ++;
+			}
+		}else{
+			if(opcode[0]!='\0'){//instruction인 경우에만
+				//encode함수를 통해 머신코드로 translate
+				//보내주는 pc값은 절대주소
+				//n_inst가 인덱스고 instruction은 word단위 임으로 *4해서 절대주소만들기
+				text[n_inst]=encode(text_base_add + n_inst*4,opcode, rs, rt, rd, imm);
+				n_inst++;
+			}
 		}
-		*/
+		
 	}
 
 	/* TODO: Phase-3 write each section to outfile
 		       put each binary in the section into the out file.
 					 The text section should be followed by data. */
+	fprintf(outFilePtr, "%d\n", n_inst);//instruction 갯수
+	fprintf(outFilePtr, "%d\n", n_data);//data 갯수
 
+	for (i = 0; i < n_inst; i++) {//instruction machine code 출력
+    	fprintf(outFilePtr, "%u\n", text[i]);
+	}
+	for (i = 0; i < n_dsym; i++) {
+    	fprintf(outFilePtr, "%u\n", data[i]); //data 출력
+	}
 	/* if you want to verify all fields in the machine language */
+
 	for (i = 0; i < n_inst; i++) {
 		print_fields(text[i]);
 	}
@@ -276,6 +323,7 @@ int get_type(char* opcode) {
 	} else if (!strcmp(opcode, "syscall")) {
 		return R_TYPE;
 	} 
+	return 0;
 }
 
 /* This is a helper function to translate a register name
@@ -297,6 +345,12 @@ int regnum(char* string) {
 	 If no label found, it returns -1. */
 int find_sym(struct symbol* symbols, int n_symbols, char* name) {
 	// TODO: complete here
+	//받은 symnol이름으로 인덱스 찾고 인덱스 return
+	for (int i = 0; i < n_symbols; i++) {
+		if (!strcmp(symbols[i].name, name)) {
+			return i;
+		}
+	}
 	return -1;
 }
 
@@ -304,24 +358,64 @@ int find_sym(struct symbol* symbols, int n_symbols, char* name) {
 	 with the given label. */
 int gp_offset(struct symbol* symbols, int n_symbols, char* label) {
 	int base;
+	int idx;
 	// We assume that $gp has 0x10008000
 	base = 0x10008000;
 	// TODO: complete here
-	return 0;
+	idx = find_sym(symbols,n_symbols,label);
+	//에러처리 찾는 symbol이 없는 경우
+	if (idx == -1) {
+		//printf("error1 %s\n", label);
+		exit(1);
+	}
+	//절대주소 연산해서 반환
+	//찾은 인덱스 값 - gp베이스 주소 
+	return symbols[idx].offset - base;
 }
 
 /* For beq and bne instructions, used to encode the immediate field 
 	 with the given label. */
 int pc_offset(struct symbol* symbols, int n_symbols, char* label, int pc) {
 	/* TODO: complete here */
-	return 0;
+	int idx;
+	int target;
+
+	idx=find_sym(symbols, n_symbols, label);
+	//에러처리 찾는 symbol이 없는 경우
+	if (idx == -1) {
+		//printf("error2 %s\n", label);
+		exit(1);
+	}
+	
+	target = symbols[idx].offset;
+
+	//beq에서는 분기할 symbol의 상대 주소를 줌
+	//symbole구조체에 이미 절대주소
+	//반환해줘야하는 값은 상대주소
+	//*beq는 원래 본인 pc+4에서 출발하도록 설계됨
+	//target = pc+4 +imm*4인데 우리는 imm을 구해야하니까 식을 정리하면 
+	return (target - (pc + 4)) / 4;
 }
 
 /* For J-type instructions, used to encode the immediate field 
 	 with the given label. */
 int psuedo_offset(struct symbol* symbols, int n_symbols, char* label) {
 	/* TODO: complete here */
-	return 0;
+	int idx;
+	int target;
+
+	idx = find_sym(symbols, n_symbols, label);
+	//에러처리 찾는 symbol이 없는 경우
+	if (idx == -1) {
+		//printf("error3 %s\n", label);
+		exit(1);
+	}
+
+	target = symbols[idx].offset;
+
+	//6bit이 op코드 나머지 26bit이 타겟 주소임
+	//실제주소 = target <<2 이니까 실제주소를 26bit에 맞춰야하기때문에 
+	return target >> 2;
 }
 
 /* A function returns a binary corresponding to the given assembly language. */
@@ -333,6 +427,7 @@ unsigned int encode(int pc, char* opcode, char* rs, char* rt, char* rd, char* im
 	/* TODO: complete here.
 		 determine all field values for the given information.
 		 we provide a few encoding examples; nop, li, and syscall */
+
 	if (!strcmp(opcode, "nop")) { 
 		// 0x00000000
 		f_opcode = 0U; f_func = 0U;
@@ -342,7 +437,87 @@ unsigned int encode(int pc, char* opcode, char* rs, char* rt, char* rd, char* im
 	} else if (!strcmp(opcode, "syscall")) { 
 		// 0x0000000C
 		f_opcode = 0U; f_func = 12U;
-	}
+	} 
+	
+	/* R-type */
+    else if (!strcmp(opcode, "add")) {
+        f_opcode = 0U;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+        f_rd = regnum(rd);
+        f_shamt = 0U;
+        f_func = 0x20U;
+    } else if (!strcmp(opcode, "slt")) {
+        f_opcode = 0U;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+        f_rd = regnum(rd);
+        f_shamt = 0U;
+        f_func = 0x2AU;
+    } else if (!strcmp(opcode, "nor")) {
+        f_opcode = 0U;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+        f_rd = regnum(rd);
+        f_shamt = 0U;
+        f_func = 0x27U;
+    } else if (!strcmp(opcode, "jr")) {
+        f_opcode = 0U;
+        f_rs = regnum(rs);
+        f_rt = 0U;
+        f_rd = 0U;
+        f_shamt = 0U;
+        f_func = 0x08U;
+    }
+
+    /* I-type */
+    else if (!strcmp(opcode, "addi")) {
+        f_opcode = 0x8U;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+		//정수로 변환해서 하위 16비트만 사용
+        f_imm = (unsigned int)(atoi(imm) & 0xFFFF);
+    } else if (!strcmp(opcode, "lw")) {
+        f_opcode = 0x23U;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+		//lw,sw는 imm이 베이스주소 기준 상대값으로 들어올 수도 있고 label로 들어올 수도 있음
+		//label로 들어오면 오프셋 계산으로 사용
+        if ((imm[0] >= '0' && imm[0] <= '9') || imm[0] == '-') {
+            f_imm = (unsigned int)(atoi(imm) & 0xFFFF);
+        } else {
+            f_imm = (unsigned int)(gp_offset(dsym, n_dsym, imm) & 0xFFFF);
+        }
+    } else if (!strcmp(opcode, "sw")) {
+        f_opcode = 0x2BU;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+
+        if ((imm[0] >= '0' && imm[0] <= '9') || imm[0] == '-') {
+            f_imm = (unsigned int)(atoi(imm) & 0xFFFF);
+        } else {
+            f_imm = (unsigned int)(gp_offset(dsym, n_dsym, imm) & 0xFFFF);
+        }
+    } else if (!strcmp(opcode, "beq")) {
+        f_opcode = 0x4U;
+        f_rs = regnum(rs);
+        f_rt = regnum(rt);
+
+        if ((imm[0] >= '0' && imm[0] <= '9') || imm[0] == '-') {
+            f_imm = (unsigned int)(atoi(imm) & 0xFFFF);
+        } else {
+            f_imm = (unsigned int)(pc_offset(isym, n_isym, imm, pc) & 0xFFFF);
+        }
+    }
+
+    /* J-type */
+    else if (!strcmp(opcode, "j")) {
+        f_opcode = 0x2U;
+        f_imm = (unsigned int)(psuedo_offset(isym, n_isym, imm) & 0x03FFFFFF);
+    } else if (!strcmp(opcode, "jal")) {
+        f_opcode = 0x3U;
+        f_imm = (unsigned int)(psuedo_offset(isym, n_isym, imm) & 0x03FFFFFF);
+    }
 
 	switch (get_type(opcode)) {
 		case R_TYPE:
@@ -353,6 +528,7 @@ unsigned int encode(int pc, char* opcode, char* rs, char* rt, char* rd, char* im
 		case J_TYPE:
 			return f_opcode << 26 | f_imm;
 	}
+	return 0;
 }
 
 /* This is a utility function to print each file in a machine language. */
