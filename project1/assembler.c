@@ -117,11 +117,11 @@ int main(int argc, char *argv[]) {
 		}
 
 		if (is_data_section) {
-			if (value[0] != '\0') {//label이후 값이 존재할경우 offset+4
+			if (value[0] != '\0') {//데이터가 있는 줄마다 4바이트씩 주소 증가
 				n_data +=4;
 			}
 		}else {
-			if (opcode[0] != '\0') {
+			if (opcode[0] != '\0') {//인스트럭션당 4바이트씩 주소 증가
 				n_inst += 4;
 			}
 		}
@@ -142,13 +142,14 @@ int main(int argc, char *argv[]) {
 		if (is_data_section) {
 			if (value[0] != '\0') {//파싱된 value값이 있을경우
 				data[n_data] = (unsigned int)atoi(value);//문자열을 정수로 바꾸고 항상 양수만
-				n_data ++;
+				n_data ++;//데이터 섹션에서 들어온 데이터 섹션 값 데이터배열에 저장
 			}
 		}else{
 			if(opcode[0]!='\0'){//instruction인 경우에만
 				//encode함수를 통해 머신코드로 translate
 				//보내주는 pc값은 절대주소
 				//n_inst가 인덱스고 instruction은 word단위 임으로 *4해서 절대주소만들기
+				//머신코드로 변환된 인스트럭션 저장
 				text[n_inst]=encode(text_base_add + n_inst*4,opcode, rs, rt, rd, imm);
 				n_inst++;
 			}
