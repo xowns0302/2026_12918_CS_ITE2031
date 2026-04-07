@@ -440,7 +440,7 @@ unsigned int encode(int pc, char* opcode, char* rs, char* rt, char* rd, char* im
 		f_opcode = 0U; f_func = 12U;
 	} 
 	
-	/* R-type */
+	//R-type
     else if (!strcmp(opcode, "add")) {
         f_opcode = 0U;
         f_rs = regnum(rs);
@@ -471,7 +471,7 @@ unsigned int encode(int pc, char* opcode, char* rs, char* rt, char* rd, char* im
         f_func = 0x08U;
     }
 
-    /* I-type */
+    //I-type
     else if (!strcmp(opcode, "addi")) {
         f_opcode = 0x8U;
         f_rs = regnum(rs);
@@ -511,7 +511,7 @@ unsigned int encode(int pc, char* opcode, char* rs, char* rt, char* rd, char* im
         }
     }
 
-    /* J-type */
+    //J-type
     else if (!strcmp(opcode, "j")) {
         f_opcode = 0x2U;
         f_imm = (unsigned int)(psuedo_offset(isym, n_isym, imm) & 0x03FFFFFF);
