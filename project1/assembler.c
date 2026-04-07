@@ -18,6 +18,7 @@
 
 #define text_base_add 0x00400000 //텍스트 섹션 베이스 주소
 #define data_base_add 0x10000000 //데이터 섹션 베이스 주소
+#define gp_base_add 0x10008000 //gp 베이스 주소
 
 struct symbol {
 	char name[MAX_NAME_LEN];
@@ -358,10 +359,8 @@ int find_sym(struct symbol* symbols, int n_symbols, char* name) {
 /* For lw and sw instructions, used to encode the immediate field 
 	 with the given label. */
 int gp_offset(struct symbol* symbols, int n_symbols, char* label) {
-	int base;
 	int idx;
 	// We assume that $gp has 0x10008000
-	base = 0x10008000;
 	// TODO: complete here
 	idx = find_sym(symbols,n_symbols,label);
 	//에러처리 찾는 symbol이 없는 경우
@@ -371,7 +370,7 @@ int gp_offset(struct symbol* symbols, int n_symbols, char* label) {
 	}
 	//절대주소 연산해서 반환
 	//찾은 인덱스 값 - gp베이스 주소 
-	return symbols[idx].offset - base;
+	return symbols[idx].offset - gp_base_add;
 }
 
 /* For beq and bne instructions, used to encode the immediate field 
