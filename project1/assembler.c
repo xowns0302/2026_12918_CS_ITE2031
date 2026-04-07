@@ -107,10 +107,18 @@ int main(int argc, char *argv[]) {
 		if (label[0] != '\0') {//label이 있는 줄일때만 라벨 array에 저장
 			//label을 따로 저장하는 이유: beq할때 label로 분기 주소 연산할때 쓰려고
 			if (is_data_section) {//.data의 label저장
+				//중복 라벨error
+				if (find_sym(dsym, n_dsym, label) != -1) {
+					exit(1);
+				}
 				strcpy(dsym[n_dsym].name, label);
 				dsym[n_dsym].offset = data_base_add + n_data;//절대주소로 저장
 				n_dsym++;
 			} else {//.text의 label저장
+				//중복 라벨error
+				if (find_sym(isym, n_isym, label) != -1) {
+					exit(1);
+				}
 				strcpy(isym[n_isym].name, label);
 				isym[n_isym].offset = text_base_add + n_inst;
 				n_isym++;
@@ -167,7 +175,7 @@ int main(int argc, char *argv[]) {
 	for (i = 0; i < n_inst; i++) {//instruction machine code 출력
     	fprintf(outFilePtr, "%u\n", text[i]);
 	}
-	for (i = 0; i < n_dsym; i++) {
+	for (i = 0; i < n_data; i++) {
     	fprintf(outFilePtr, "%u\n", data[i]); //data 출력
 	}
 	/* if you want to verify all fields in the machine language */
@@ -324,7 +332,9 @@ int get_type(char* opcode) {
 		return I_TYPE;
 	} else if (!strcmp(opcode, "syscall")) {
 		return R_TYPE;
-	} 
+	}
+	printf("error: opcode 에러 %s\n", opcode);
+	exit(1);
 	return 0;
 }
 
@@ -340,6 +350,7 @@ int regnum(char* string) {
 			return i;
 		}
 	}
+	exit(1);//이상한 레지스터 쓰면 에러처리
 	return -1;
 }
 
