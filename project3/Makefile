@@ -1,4 +1,4 @@
-CC = gcc -g -DHYU_ITE2031
+CC = gcc -DHYU_ITE2031
 OBJS = alu.o control.o mem.o reg_file.o loader.o pipeline.o hazard.o forward.o simulator.o
 TARGET = simulator
  

@@ -9,8 +9,8 @@
 	 @param[in] state: state information including pipeline registers
 	 @return corrected value for the instruction in ID stage
 	 */
-int forwardIDA(const state_info*);
-int forwardIDB(const state_info*);
+int forwardIDA(const state_info*, int);
+int forwardIDB(const state_info*, int);
 
 
 /* forward EX stage for non-branch instrunctions

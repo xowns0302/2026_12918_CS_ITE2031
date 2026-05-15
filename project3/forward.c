@@ -1,18 +1,18 @@
 #include "forward.h"
 
-int forwardIDA(const state_info* state) {
+int forwardIDA(const state_info* state, int valA) {
 #ifdef HYU_ITE2031
 	// TODO: complete here
 	// No forwording
-	return state->IDEX.valA;
+	return valA;
 #endif //HYU_ITE2031
 }
 
-int forwardIDB(const state_info* state) {
+int forwardIDB(const state_info* state, int valB) {
 #ifdef HYU_ITE2031
 	// TODO: complete here
 	// No forwording
-	return state->IDEX.valB;
+	return valB;
 #endif // HYU_ITE2031
 }
 
