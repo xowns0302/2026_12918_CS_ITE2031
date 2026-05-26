@@ -117,9 +117,34 @@ void update_state(state_info* curr, state_info* next) {
 	field_info fields;
 #ifdef HYU_ITE2031
 	if (PCWrite) {
-		// TODO: Determine branch and change the control flow
-		// PC updated by next->pc, that is, PC + 4
-		curr->pc = next->pc;
+		inst = curr->IFID.Inst; // ID 단계에 있는 명령어 확인
+		switch (get_inst_type(inst)) {
+		case J:
+			// 점프 목적지: IFID.PC 상위 4비트 | addr << 2
+			next->pc = (curr->IFID.PC & 0xF0000000) | ((inst & 0x3FFFFFF) << 2);
+			memset(&next->IFID, 0, sizeof(IFID_reg)); // 잘못 fetch된 명령어 flush
+			break;
+		case JAL:
+			reg_file_write(31, curr->IFID.PC, &next->IDEX); // $ra = 복귀 주소(PC+4)
+			next->pc = (curr->IFID.PC & 0xF0000000) | ((inst & 0x3FFFFFF) << 2);
+			memset(&next->IFID, 0, sizeof(IFID_reg));
+			break;
+		case JR:
+			next->pc = (unsigned int) forwardIDA(next, next->IDEX.valA); // rs 값이 점프 목적지
+			memset(&next->IFID, 0, sizeof(IFID_reg));
+			break;
+		case BEQ:
+			// forwardIDA/B로 forwarding 적용 후 rs == rt이면 분기 taken
+			if (forwardIDA(next, next->IDEX.valA) == forwardIDB(next, next->IDEX.valB)) {
+				setup_fields(inst, &fields);
+				next->pc = curr->IFID.PC + (fields.imm << 2); // 목적지: PC+4 + imm*4
+				memset(&next->IFID, 0, sizeof(IFID_reg)); // 잘못 fetch된 명령어 flush
+			}
+			break;
+		default:
+			break;
+		}
+		curr->pc = next->pc; // PC 업데이트
 	}
 
 	// Pipeline register update

@@ -6,8 +6,100 @@
 
 void setup_control(unsigned int inst, control* ctl) {
 #ifdef HYU_ITE2031
+// TODO: complete here 
 	switch (get_inst_type(inst)) {
 	// TODO: complete here
+		//인스트럭션 마다 컨트롤 유닛 비트 세팅
+	case ADD:
+	case SLT:
+		ctl->ALUOp    = ARITHMETIC_LOGIC;
+		ctl->RegDest  = ASSERT;
+		ctl->Jump     = DEASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DEASSERT;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = DEASSERT;
+		ctl->RegWrite = ASSERT;
+		break;
+	case JR:
+		ctl->ALUOp    = DONT_CARE;
+		ctl->RegDest  = DONT_CARE;
+		ctl->Jump     = ASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DONT_CARE;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = DONT_CARE;
+		ctl->RegWrite = DEASSERT;
+		break;
+	case ADDI:
+		ctl->ALUOp    = ARITHMETIC_LOGIC;
+		ctl->RegDest  = DEASSERT;
+		ctl->Jump     = DEASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DEASSERT;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = ASSERT;
+		ctl->RegWrite = ASSERT;
+		break;
+	case LW:
+		ctl->ALUOp    = LWSW;
+		ctl->RegDest  = DEASSERT;
+		ctl->Jump     = DEASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = ASSERT;
+		ctl->MemtoReg = ASSERT;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = ASSERT;
+		ctl->RegWrite = ASSERT;
+		break;
+	case SW:
+		ctl->ALUOp    = LWSW;
+		ctl->RegDest  = DONT_CARE;
+		ctl->Jump     = DEASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DONT_CARE;
+		ctl->MemWrite = ASSERT;
+		ctl->ALUSrc   = ASSERT;
+		ctl->RegWrite = DEASSERT;
+		break;
+	case BEQ:
+		ctl->ALUOp    = BRANCH;
+		ctl->RegDest  = DONT_CARE;
+		ctl->Jump     = DEASSERT;
+		ctl->Branch   = ASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DONT_CARE;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = DEASSERT;
+		ctl->RegWrite = DEASSERT;
+		break;
+	case J:
+	case JAL:
+		ctl->ALUOp    = DONT_CARE;
+		ctl->RegDest  = DONT_CARE;
+		ctl->Jump     = ASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DONT_CARE;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = DONT_CARE;
+		ctl->RegWrite = DEASSERT;
+		break;
+	default: //nop, syscall 나머지들
+		ctl->ALUOp    = DONT_CARE;
+		ctl->RegDest  = DONT_CARE;
+		ctl->Jump     = DEASSERT;
+		ctl->Branch   = DEASSERT;
+		ctl->MemRead  = DEASSERT;
+		ctl->MemtoReg = DONT_CARE;
+		ctl->MemWrite = DEASSERT;
+		ctl->ALUSrc   = DONT_CARE;
+		ctl->RegWrite = DEASSERT;
+		break;
 	}
 #endif //HYU_ITE2031
 }
