@@ -2,7 +2,7 @@
 
 #define ASSERT 1
 
-// ID forwarding: BEQ/JR의 rs (next_state로 호출)
+// ID forwarding: BEQ/JR의 rs next_state로 호출
 int forwardIDA(const state_info* state, int valA) {
 #ifdef HYU_ITE2031
 	unsigned char rs = state->IDEX.RegisterRs;
@@ -12,7 +12,7 @@ int forwardIDA(const state_info* state, int valA) {
 			&& state->EXMEM.RegisterRd == rs)
 		return state->EXMEM.ALUResult;
 
-	// MEM 단계에서 쓰면 forwarding (lw면 Data, 아니면 ALUResult)
+	// MEM 단계에서 쓰면 forwarding lw면 Data, 아니면 ALUResult
 	if (state->MEMWB.RegWrite == ASSERT && state->MEMWB.RegisterRd != 0
 			&& state->MEMWB.RegisterRd == rs)
 		return (state->MEMWB.MemtoReg == ASSERT) ? state->MEMWB.Data : state->MEMWB.ALUResult;
@@ -21,7 +21,7 @@ int forwardIDA(const state_info* state, int valA) {
 #endif //HYU_ITE2031
 }
 
-// ID forwarding: BEQ의 rt
+// ID forwarding BEQ의 rt
 int forwardIDB(const state_info* state, int valB) {
 #ifdef HYU_ITE2031
 	unsigned char rt = state->IDEX.RegisterRt;
@@ -38,17 +38,17 @@ int forwardIDB(const state_info* state, int valB) {
 #endif // HYU_ITE2031
 }
 
-// EX forwarding: rs
+// EX 단계 명령어의 rs forwarding - 1 or 2 cycle gap 처리
 int forwardEXA(const state_info* state) {
 #ifdef HYU_ITE2031
 	unsigned char rs = state->IDEX.RegisterRs;
 
-	// EX hazard (1-cycle gap)
+	// EX hazard (1-cycle gap): MEM 단계 결과 forwarding
 	if (state->EXMEM.RegWrite == ASSERT && state->EXMEM.RegisterRd != 0
 			&& state->EXMEM.RegisterRd == rs)
 		return state->EXMEM.ALUResult;
 
-	// MEM hazard (2-cycle gap)
+	// MEM hazard (2-cycle gap): WB 단계 결과 forwarding (LW면 Data, 아니면 ALUResult)
 	if (state->MEMWB.RegWrite == ASSERT && state->MEMWB.RegisterRd != 0
 			&& state->MEMWB.RegisterRd == rs)
 		return (state->MEMWB.MemtoReg == ASSERT) ? state->MEMWB.Data : state->MEMWB.ALUResult;
@@ -57,7 +57,7 @@ int forwardEXA(const state_info* state) {
 #endif // HYU_ITE2031
 }
 
-// EX forwarding: rt
+// EX 단계 명령어의 rt forwarding - forwardEXA와 동일, rt 버전
 int forwardEXB(const state_info* state) {
 #ifdef HYU_ITE2031
 	unsigned char rt = state->IDEX.RegisterRt;
@@ -68,7 +68,7 @@ int forwardEXB(const state_info* state) {
 
 	if (state->MEMWB.RegWrite == ASSERT && state->MEMWB.RegisterRd != 0
 			&& state->MEMWB.RegisterRd == rt)
-		return (state->MEMWB.MemtoReg == ASSERT) ? state->MEMWB.Data : state->MEMWB.ALUResult;
+		return (state->MEMWB.MemtoReg == ASSERT) ? state->MEMWB.Data : state->EMWB.ALUResult;
 
 	return state->IDEX.valB;
 #endif // HYU_ITE2031
